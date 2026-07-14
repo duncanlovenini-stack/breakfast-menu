@@ -1,0 +1,186 @@
+from http.server import HTTPServer, BaseHTTPRequestHandler
+import json
+import urllib.request
+from datetime import datetime
+
+# ==========================================
+# 🛑 你的 Firebase 雲端網址
+# ==========================================
+FIREBASE_URL = "https://my-breakfast-pos-default-rtdb.firebaseio.com"
+
+# 網頁上的精美點餐畫面 (HTML + CSS)
+HTML_TEMPLATE = """
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📱 摩登早餐店 - 線上手機點餐</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #FFF8E1; margin: 0; padding: 0; }
+        .header { background-color: #FFA000; color: white; text-align: center; padding: 15px; font-size: 20px; font-weight: bold; }
+        .container { padding: 15px; max-width: 500px; margin: auto; }
+        .section { background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .section-title { font-size: 16px; font-weight: bold; color: purple; margin-bottom: 10px; border-bottom: 2px solid #FFF8E1; padding-bottom: 5px; }
+        input[type="tel"], input[type="text"] { width: 100%; padding: 10px; box-sizing: border-box; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; margin-top: 5px; }
+        .radio-group { margin: 10px 0; }
+        .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
+        .menu-name { font-size: 16px; font-weight: bold; }
+        .btn-add { background-color: #FF5722; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        .cart-item { display: flex; justify-content: space-between; font-size: 14px; margin: 5px 0; }
+        .total { font-size: 18px; font-weight: bold; color: #D32F2F; text-align: right; margin-top: 10px; }
+        .btn-submit { background-color: #4CAF50; color: white; border: none; width: 100%; padding: 12px; font-size: 16px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <div class="header">🏪 摩登早餐店 (手機點餐網頁)</div>
+    <div class="container">
+        <form id="orderForm" onsubmit="submitOrder(event)">
+            <div class="section">
+                <div class="section-title">📝 1. 輸入取餐資訊</div>
+                <label>手機號碼:</label>
+                <input type="tel" id="phone" value="09" maxlength="10" required>
+                <div class="radio-group">
+                    <input type="radio" name="type" value="外帶" checked onclick="toggleTable(false)"> 外帶自取
+                    <input type="radio" name="type" value="內用" onclick="toggleTable(true)"> 店內內用
+                    <input type="text" id="table_num" placeholder="桌號" style="width:60px; display:none;">
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">🍔 2. 線上美味菜單</div>
+                <div class="menu-item">
+                    <span class="menu-name">古早味蛋餅 ($35)</span>
+                    <button type="button" class="btn-add" onclick="addToCart('古早味蛋餅', 35)">+ 加點</button>
+                </div>
+                <div class="menu-item">
+                    <span class="menu-name">招牌漢堡 ($45)</span>
+                    <button type="button" class="btn-add" onclick="addToCart('招牌漢堡', 45)">+ 加點</button>
+                </div>
+                <div class="menu-item">
+                    <span class="menu-name">特製厚片 ($30)</span>
+                    <button type="button" class="btn-add" onclick="addToCart('特製厚片', 30)">+ 加點</button>
+                </div>
+                <div class="menu-item">
+                    <span class="menu-name">大杯奶茶 ($25)</span>
+                    <button type="button" class="btn-add" onclick="addToCart('大杯奶茶', 25)">+ 加點</button>
+                </div>
+                <div class="menu-item">
+                    <span class="menu-name">研磨咖啡 ($45)</span>
+                    <button type="button" class="btn-add" onclick="addToCart('研磨咖啡', 45)">+ 加點</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">🛒 3. 我的購物車明細</div>
+                <div id="cartItems"></div>
+                <div class="total" id="totalPrice">購物車總額： $0 元</div>
+            </div>
+
+            <button type="submit" class="btn-submit">🚀 送出雲端點餐</button>
+        </form>
+    </div>
+
+    <script>
+        let cart = {};
+        function toggleTable(show) {
+            document.getElementById('table_num').style.display = show ? 'inline-block' : 'none';
+            if(!show) document.getElementById('table_num').value = '';
+        }
+        function addToCart(name, price) {
+            if(cart[name]) { cart[name].qty += 1; }
+            else { cart[name] = { price: price, qty: 1 }; }
+            updateCart();
+        }
+        function updateCart() {
+            let container = document.getElementById('cartItems');
+            container.innerHTML = '';
+            let total = 0;
+            for(let name in cart) {
+                let item = cart[name];
+                let lineTotal = item.price * item.qty;
+                total += lineTotal;
+                container.innerHTML += `<div class="cart-item"><span>${name} x${item.qty}</span><span>$${lineTotal}</span></div>`;
+            }
+            document.getElementById('totalPrice').innerText = `購物車總額： $${total} 元`;
+        }
+        function submitOrder(e) {
+            e.preventDefault();
+            if(Object.keys(cart).length === 0) { alert('您的購物車是空的喔！'); return; }
+            
+            let details = [];
+            for(let name in cart) { details.push(`${name}(正常)x${cart[name].qty}`); }
+            
+            let orderData = {
+                customer_phone: document.getElementById('phone').value,
+                type: document.querySelector('input[name="type"]:checked').value,
+                table_num: document.getElementById('table_num').value,
+                details: details.join(', '),
+                total_amount: Object.keys(cart).reduce((sum, name) => sum + (cart[name].price * cart[name].qty), 0)
+            };
+
+            fetch('/submit-order', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(orderData)  // 👈 這裡修正好了！
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.status === 'success') {
+                    alert('🎉 訂單已成功送出！\\n店家已同步收到您的餐點囉！');
+                    cart = {}; updateCart(); document.getElementById('orderForm').reset(); toggleTable(false);
+                } else { alert('下單失敗，請稍後再試'); }
+            }).catch(err => alert('網路錯誤: ' + err));
+        }
+    </script>
+</body>
+</html>
+"""
+
+class BreakfastWebServer(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == '/':
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.end_headers()
+            self.wfile.write(HTML_TEMPLATE.encode('utf-8'))
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+    def do_POST(self):
+        if self.path == '/submit-order':
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            order_info = json.loads(post_data.decode('utf-8'))
+            
+            order_info["order_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            order_info["status"] = "線上新網頁單"
+            
+            try:
+                clean_url = FIREBASE_URL.rstrip('/')
+                target_url = f"{clean_url}/orders.json"
+                data_bytes = json.dumps(order_info).encode('utf-8')
+                
+                req = urllib.request.Request(target_url, data=data_bytes, method='POST')
+                req.add_header('Content-Type', 'application/json')
+                with urllib.request.urlopen(req, timeout=5) as response:
+                    pass
+                
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({"status": "success"}).encode('utf-8'))
+            except Exception as e:
+                self.send_response(500)
+                self.end_headers()
+
+def run(server_class=HTTPServer, handler_class=BreakfastWebServer, port=1122):
+    server_address = ('', port)
+    httpd = server_class(server_address, handler_class)
+    print(f"🎬 摩登早餐店網頁伺服器已啟動！")
+    print(f"🔗 本機測試網址請在電腦瀏覽器輸入：http://localhost:{port}")
+    httpd.serve_forever()
+
+if __name__ == '__main__':
+    run()
