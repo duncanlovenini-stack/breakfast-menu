@@ -1,124 +1,173 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>📱 摩登早餐店 - 線上手機點餐</title>
+    <title>摩登早餐店 - 線上點餐</title>
     <style>
-        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #FFF8E1; margin: 0; padding: 0; }
-        .header { background-color: #FFA000; color: white; text-align: center; padding: 15px; font-size: 20px; font-weight: bold; }
-        .container { padding: 15px; max-width: 500px; margin: auto; }
-        .section { background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .section-title { font-size: 16px; font-weight: bold; color: purple; margin-bottom: 10px; border-bottom: 2px solid #FFF8E1; padding-bottom: 5px; }
-        input[type="tel"], input[type="text"] { width: 100%; padding: 10px; box-sizing: border-box; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; margin-top: 5px; }
-        .radio-group { margin: 10px 0; }
-        .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
-        .menu-name { font-size: 16px; font-weight: bold; }
-        .btn-add { background-color: #FF5722; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 14px; }
-        .cart-item { display: flex; justify-content: space-between; font-size: 14px; margin: 5px 0; }
-        .total { font-size: 18px; font-weight: bold; color: #D32F2F; text-align: right; margin-top: 10px; }
-        .btn-submit { background-color: #4CAF50; color: white; border: none; width: 100%; padding: 12px; font-size: 16px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-top: 15px; }
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #FFFDE7;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #FFF;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #F57F17;
+            text-align: center;
+        }
+        .menu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #EEEEEE;
+        }
+        .menu-item button {
+            background-color: #FBBF24;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .cart-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px dashed #F57F17;
+        }
+        .input-group {
+            margin: 10px 0;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #CCC;
+            border-radius: 5px;
+        }
+        .submit-btn {
+            background-color: #F57F17;
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
     </style>
 </head>
 <body>
-    <div class="header">🏪 摩登早餐店 (手機點餐網頁)</div>
     <div class="container">
-        <form id="orderForm" onsubmit="submitOrder(event)">
-            <div class="section">
-                <div class="section-title">📝 1. 輸入取餐資訊</div>
-                <label>手機號碼:</label>
-                <input type="tel" id="phone" value="09" maxlength="10" required>
-                <div class="radio-group">
-                    <input type="radio" name="type" value="外帶" checked onclick="toggleTable(false)"> 外帶自取
-                    <input type="radio" name="type" value="內用" onclick="toggleTable(true)"> 店內內用
-                    <input type="text" id="table_num" placeholder="桌號" style="width:60px; display:none;">
-                </div>
+        <h1>🥞 摩登早餐店 🥞</h1>
+        <p style="text-align: center; color: #666;">客人在家、在路上都能點！</p>
+        
+        <div class="menu">
+            <div class="menu-item">
+                <span>古早味蛋餅 ($35)</span>
+                <button onclick="addToCart('古早味蛋餅', 35)">+ 加點</button>
             </div>
-
-            <div class="section">
-                <div class="section-title">🍔 2. 線上美味菜單</div>
-                <div class="menu-item">
-                    <span class="menu-name">古早味蛋餅 ($35)</span>
-                    <button type="button" class="btn-add" onclick="addToCart('古早味蛋餅', 35)">+ 加點</button>
-                </div>
-                <div class="menu-item">
-                    <span class="menu-name">招牌漢堡 ($45)</span>
-                    <button type="button" class="btn-add" onclick="addToCart('招牌漢堡', 45)">+ 加點</button>
-                </div>
-                <div class="menu-item">
-                    <span class="menu-name">特製厚片 ($30)</span>
-                    <button type="button" class="btn-add" onclick="addToCart('特製厚片', 30)">+ 加點</button>
-                </div>
-                <div class="menu-item">
-                    <span class="menu-name">大杯奶茶 ($25)</span>
-                    <button type="button" class="btn-add" onclick="addToCart('大杯奶茶', 25)">+ 加點</button>
-                </div>
-                <div class="menu-item">
-                    <span class="menu-name">研磨咖啡 ($45)</span>
-                    <button type="button" class="btn-add" onclick="addToCart('研磨咖啡', 45)">+ 加點</button>
-                </div>
+            <div class="menu-item">
+                <span>招牌漢堡 ($55)</span>
+                <button onclick="addToCart('招牌漢堡', 55)">+ 加點</button>
             </div>
-
-            <div class="section">
-                <div class="section-title">🛒 3. 我的購物車明細</div>
-                <div id="cartItems"></div>
-                <div class="total" id="totalPrice">購物車總額： $0 元</div>
+            <div class="menu-item">
+                <span>大杯冰奶茶 ($25)</span>
+                <button onclick="addToCart('大杯冰奶茶', 25)">+ 加點</button>
             </div>
+        </div>
 
-            <button type="submit" class="btn-submit">🚀 送出雲端點餐</button>
-        </form>
+        <div class="cart-section">
+            <h3>🛒 我的購物車</h3>
+            <ul id="cart-list" style="padding-left: 20px; color: #444;"></ul>
+            <p style="font-weight: bold; text-align: right;">總金額: $<span id="total-price">0</span></p>
+            
+            <div class="input-group">
+                <label for="phone">輸入手機號碼（老闆聯絡你用）：</label>
+                <input type="text" id="phone" placeholder="例如：0912345678">
+            </div>
+            
+            <button class="submit-btn" onclick="submitOrder()">🚀 送出雲端點餐</button>
+        </div>
     </div>
 
     <script>
-        let cart = {};
-        function toggleTable(show) {
-            document.getElementById('table_num').style.display = show ? 'inline-block' : 'none';
-            if(!show) document.getElementById('table_num').value = '';
-        }
+        // 這裡已經換成你專屬的 Firebase「空中信箱」網址囉！
+        const DATABASE_URL = "https://modern-breakfast-pos-default-rtdb.firebaseio.com/";
+
+        let cart = [];
+        let total = 0;
+
         function addToCart(name, price) {
-            if(cart[name]) { cart[name].qty += 1; }
-            else { cart[name] = { price: price, qty: 1 }; }
-            updateCart();
+            cart.push({ name: name, price: price });
+            updateCartUI();
         }
-        function updateCart() {
-            let container = document.getElementById('cartItems');
-            container.innerHTML = '';
-            let total = 0;
-            for(let name in cart) {
-                let item = cart[name];
-                let lineTotal = item.price * item.qty;
-                total += lineTotal;
-                container.innerHTML += `<div class="cart-item"><span>${name} x${item.qty}</span><span>$${lineTotal}</span></div>`;
+
+        function updateCartUI() {
+            const list = document.getElementById('cart-list');
+            list.innerHTML = '';
+            total = 0;
+            cart.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = `${item.name} - $${item.price}`;
+                list.appendChild(li);
+                total += item.price;
+            });
+            document.getElementById('total-price').textContent = total;
+        }
+
+        function submitOrder() {
+            const phone = document.getElementById('phone').value;
+            if (cart.length === 0) {
+                alert('購物車還是空的喔！');
+                return;
             }
-            document.getElementById('totalPrice').innerText = `購物車總額： $${total} 元`;
-        }
-        function submitOrder(e) {
-            e.preventDefault();
-            if(Object.keys(cart).length === 0) { alert('您的購物車是空的喔！'); return; }
-            
-            let details = [];
-            for(let name in cart) { details.push(`${name}(正常)x${cart[name].qty}`); }
-            
-            let orderData = {
-                customer_phone: document.getElementById('phone').value,
-                type: document.querySelector('input[name="type"]:checked').value,
-                table_num: document.getElementById('table_num').value,
-                details: details.join(', '),
-                total_amount: Object.keys(cart).reduce((sum, name) => sum + (cart[name].price * cart[name].qty), 0)
+            if (!phone) {
+                alert('請輸入手機號碼，方便老闆做完餐點聯絡你！');
+                return;
+            }
+
+            const order = {
+                phone: phone,
+                items: cart,
+                total: total,
+                time: new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' }),
+                status: "未製作"
             };
 
-            fetch('/submit-order', {
+            // 送往 Google Firebase 空中信箱
+            fetch(`${DATABASE_URL}/orders.json`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(orderData)  // 👈 這裡修正好了！
+                body: JSON.stringify(order)
             })
-            .then(res => res.json())
-            .then(data => {
-                if(data.status === 'success') {
-                    alert('🎉 訂單已成功送出！\\n店家已同步收到您的餐點囉！');
-                    cart = {}; updateCart(); document.getElementById('orderForm').reset(); toggleTable(false);
-                } else { alert('下單失敗，請稍後再試'); }
-            }).catch(err => alert('網路錯誤: ' + err));
+            .then(res => {
+                if(res.ok) {
+                    alert('🎉 點餐成功！請於 15 分鐘後至櫃台取餐，謝謝！');
+                    cart = [];
+                    updateCartUI();
+                    document.getElementById('phone').value = '';
+                } else {
+                    alert('點餐失敗，請確認網路連線。');
+                }
+            })
+            .catch(err => {
+                alert('發生錯誤：' + err);
+            });
         }
     </script>
 </body>
